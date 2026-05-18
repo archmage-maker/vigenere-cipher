@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>비즈네르 암호표</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: #f5f3ff;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 2rem 1rem;
+      color: #1e1b4b;
+    }
+
+    h1 {
+      font-size: 1.5rem;
+      font-weight: 600;
+      color: #3b0764;
+      margin-bottom: .25rem;
+    }
+    .subtitle {
+      font-size: .9rem;
+      color: #7c3aed;
+      margin-bottom: 1.75rem;
+    }
+
+    .card {
+      background: #fff;
+      border-radius: 16px;
+      box-shadow: 0 2px 16px rgba(109,40,217,.10);
+      padding: 1.5rem 1.75rem;
+      width: 100%;
+      max-width: 800px;
+    }
+
+    /* ── controls ── */
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: flex-end;
+      margin-bottom: 1.25rem;
+    }
+    .field { display: flex; flex-direction: column; gap: 4px; }
+    .field label { font-size: 12px; color: #6d28d9; font-weight: 500; letter-spacing: .04em; }
+    .field input {
+      border: 1.5px solid #c4b5fd;
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 14px;
+      font-family: 'Courier New', monospace;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: #3b0764;
+      outline: none;
+      width: 160px;
+      transition: border-color .15s;
+    }
+    .field input:focus { border-color: #7c3aed; }
+
+    .btn {
+      padding: 8px 18px;
+      border-radius: 8px;
+      border: none;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: opacity .15s, transform .1s;
+    }
+    .btn:active { transform: scale(.97); }
+    .btn-primary { background: #7c3aed; color: #fff; }
+    .btn-primary:hover { opacity: .88; }
+    .btn-ghost  { background: #ede9fe; color: #6d28d9; }
+    .btn-ghost:hover  { background: #ddd6fe; }
+
+    /* ── formula ── */
+    .formula-box {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      flex-wrap: wrap;
+      background: #faf5ff;
+      border: 1px solid #e9d5ff;
+      border-radius: 10px;
+      padding: .75rem 1rem;
+      margin-bottom: 1.25rem;
+      font-size: 13px;
+    }
+    .formula {
+      font-family: 'Courier New', monospace;
+      font-size: 15px;
+      color: #4c1d95;
+      font-weight: 600;
+    }
+    .formula span { color: #7c3aed; }
+    .result-text {
+      font-size: 13px;
+      color: #4c1d95;
+      min-height: 20px;
+    }
+    .result-text b { color: #5b21b6; }
+    .result-text .cipher-out { color: #3730a3; font-size: 15px; font-weight: 700; }
+
+    /* ── legend ── */
+    .legend {
+      display: flex;
+      gap: 16px;
+      flex-wrap: wrap;
+      font-size: 12px;
+      color: #6d28d9;
+      margin-bottom: .75rem;
+    }
+    .legend-item { display: flex; align-items: center; gap: 6px; }
+    .legend-dot { width: 14px; height: 14px; border-radius: 3px; flex-shrink: 0; }
+
+    /* ── table ── */
+    .tbl-wrap { overflow-x: auto; }
+    table {
+      border-collapse: collapse;
+      font-size: 12px;
+      font-family: 'Courier New', monospace;
+    }
+    th, td {
+      width: 26px;
+      height: 26px;
+      text-align: center;
+      vertical-align: middle;
+      line-height: 1;
+    }
+    th.corner {
+      background: #f3f0ff;
+      color: #9d86e0;
+      font-size: 9px;
+      width: 44px;
+      border-radius: 6px 0 0 0;
+    }
+    th.kh {
+      background: #ede9fe;
+      color: #4c1d95;
+      font-weight: 600;
+    }
+    th.ph {
+      background: #dbeafe;
+      color: #1e40af;
+      font-weight: 600;
+    }
+    td.cipher {
+      background: #fff;
+      color: #9ca3af;
+      border: .5px solid #f3f4f6;
+    }
+
+    /* highlight states */
+    th.kh.hi   { background: #a78bfa; color: #1e0a5e; }
+    th.ph.hi   { background: #93c5fd; color: #0c2a6e; }
+    td.cipher.dim    { opacity: .18; }
+    td.cipher.hi-result {
+      background: #4c1d95;
+      color: #fff;
+      font-weight: 700;
+      font-size: 13px;
+      border-radius: 4px;
+    }
+
+    footer {
+      margin-top: 1.75rem;
+      font-size: 11px;
+      color: #a78bfa;
+    }
+  </style>
+</head>
+<body>
+
+<h1>비즈네르 암호표</h1>
+<p class="subtitle">Vigenère Cipher Table &nbsp;|&nbsp; C = (P + K) mod 26</p>
+
+<div class="card">
+
+  <!-- controls -->
+  <div class="controls">
+    <div class="field">
+      <label>키워드 K</label>
+      <input id="kw" placeholder="예: MAGIC" maxlength="20" value="MAGIC"/>
+    </div>
+    <div class="field">
+      <label>평문 P</label>
+      <input id="pt" placeholder="예: MATH" maxlength="20" value="MATH"/>
+    </div>
+    <button class="btn btn-primary" onclick="run()">암호화</button>
+    <button class="btn btn-ghost"   onclick="resetTable()">초기화</button>
+  </div>
+
+  <!-- formula + result -->
+  <div class="formula-box">
+    <div>
+      <div class="formula">C = (P + K) <span>mod 26</span></div>
+      <div style="font-size:11px;color:#9d86e0;margin-top:3px">A=0, B=1, … Z=25</div>
+    </div>
+    <div class="result-text" id="res"></div>
+  </div>
+
+  <!-- legend -->
+  <div class="legend">
+    <div class="legend-item"><div class="legend-dot" style="background:#a78bfa"></div>키워드 행 (K)</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#93c5fd"></div>평문 열 (P)</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#4c1d95"></div>암호문 C</div>
+  </div>
+
+  <!-- table -->
+  <div class="tbl-wrap">
+    <table id="vtable"></table>
+  </div>
+
+</div>
+
+<footer>영재 수업 활동지 &nbsp;·&nbsp; 비즈네르 암호</footer>
+
+<script>
+const ABC = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+
+function buildTable() {
+  const t = document.getElementById('vtable');
+  t.innerHTML = '';
+
+  const head = t.insertRow();
+  const corner = document.createElement('th');
+  corner.className = 'corner';
+  corner.textContent = '↓K / P→';
+  head.appendChild(corner);
+  for (let c = 0; c < 26; c++) {
+    const th = document.createElement('th');
+    th.className = 'ph';
+    th.id = 'ph' + c;
+    th.textContent = ABC[c];
+    head.appendChild(th);
+  }
+
+  for (let r = 0; r < 26; r++) {
+    const tr = t.insertRow();
+    const th = document.createElement('th');
+    th.className = 'kh';
+    th.id = 'kh' + r;
+    th.textContent = ABC[r];
+    tr.appendChild(th);
+    for (let c = 0; c < 26; c++) {
+      const td = tr.insertCell();
+      td.className = 'cipher';
+      td.id = 'c' + r + '_' + c;
+      td.textContent = ABC[(r + c) % 26];
+    }
+  }
+}
+
+function resetTable() {
+  buildTable();
+  document.getElementById('res').innerHTML = '';
+}
+
+function run() {
+  buildTable();
+  const kw = document.getElementById('kw').value.toUpperCase().replace(/[^A-Z]/g, '');
+  const pt = document.getElementById('pt').value.toUpperCase().replace(/[^A-Z]/g, '');
+  if (!kw || !pt) return;
+
+  const hiRows = new Set(), hiCols = new Set(), hiCells = [];
+  let cipher = '';
+
+  for (let i = 0; i < pt.length; i++) {
+    const p = ABC.indexOf(pt[i]);
+    const k = ABC.indexOf(kw[i % kw.length]);
+    if (p < 0 || k < 0) continue;
+    hiRows.add(k);
+    hiCols.add(p);
+    hiCells.push({ r: k, c: p });
+    cipher += ABC[(k + p) % 26];
+  }
+
+  for (let r = 0; r < 26; r++) {
+    for (let c = 0; c < 26; c++) {
+      const td = document.getElementById('c' + r + '_' + c);
+      if (!hiRows.has(r) && !hiCols.has(c)) td.classList.add('dim');
+    }
+  }
+
+  hiCells.forEach(({ r, c }) => {
+    const td = document.getElementById('c' + r + '_' + c);
+    if (td) { td.className = 'cipher hi-result'; }
+    const rh = document.getElementById('kh' + r);
+    if (rh) rh.classList.add('hi');
+    const ch = document.getElementById('ph' + c);
+    if (ch) ch.classList.add('hi');
+  });
+
+  document.getElementById('res').innerHTML =
+    `평문 <b>${pt}</b> &nbsp;+&nbsp; 키 <b>${kw.slice(0, pt.length).padEnd(pt.length, kw[0])}</b> &nbsp;→&nbsp; 암호문 <span class="cipher-out">${cipher}</span>`;
+}
+
+buildTable();
+
+document.getElementById('kw').addEventListener('keydown', e => { if (e.key === 'Enter') run(); });
+document.getElementById('pt').addEventListener('keydown', e => { if (e.key === 'Enter') run(); });
+</script>
+</body>
+</html>
